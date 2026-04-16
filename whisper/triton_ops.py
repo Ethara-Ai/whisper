@@ -14,30 +14,7 @@ except ImportError:
 def dtw_kernel(
     cost, trace, x, x_stride, cost_stride, trace_stride, N, M, BLOCK_SIZE: tl.constexpr
 ):
-    offsets = tl.arange(0, BLOCK_SIZE)
-    mask = offsets < M
-
-    for k in range(1, N + M + 1):  # k = i + j
-        tl.debug_barrier()
-
-        p0 = cost + (k - 1) * cost_stride
-        p1 = cost + k * cost_stride
-        p2 = cost + k * cost_stride + 1
-
-        c0 = tl.load(p0 + offsets, mask=mask)
-        c1 = tl.load(p1 + offsets, mask=mask)
-        c2 = tl.load(p2 + offsets, mask=mask)
-
-        x_row = tl.load(x + (k - 1) * x_stride + offsets, mask=mask, other=0)
-        cost_row = x_row + tl.minimum(tl.minimum(c0, c1), c2)
-
-        cost_ptr = cost + (k + 1) * cost_stride + 1
-        tl.store(cost_ptr + offsets, cost_row, mask=mask)
-
-        trace_ptr = trace + (k + 1) * trace_stride + 1
-        tl.store(trace_ptr + offsets, 2, mask=mask & (c2 <= c0) & (c2 <= c1))
-        tl.store(trace_ptr + offsets, 1, mask=mask & (c1 <= c0) & (c1 <= c2))
-        tl.store(trace_ptr + offsets, 0, mask=mask & (c0 <= c1) & (c0 <= c2))
+    pass
 
 
 @lru_cache(maxsize=None)
@@ -46,18 +23,7 @@ def median_kernel(filter_width: int):
     def kernel(
         y, x, x_stride, y_stride, BLOCK_SIZE: tl.constexpr
     ):  # x.shape[-1] == filter_width
-        row_idx = tl.program_id(0)
-        offsets = tl.arange(0, BLOCK_SIZE)
-        mask = offsets < y_stride
-
-        x_ptr = x + row_idx * x_stride  # noqa: F841
-        y_ptr = y + row_idx * y_stride
-
-        LOAD_ALL_ROWS_HERE  # noqa: F821
-
-        BUBBLESORT_HERE  # noqa: F821
-
-        tl.store(y_ptr + offsets, MIDDLE_ROW_HERE, mask=mask)  # noqa: F821
+        pass
 
     kernel = triton.JITFunction(kernel.fn)
     new_kernel = kernel.src.replace(

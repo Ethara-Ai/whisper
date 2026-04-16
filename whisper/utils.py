@@ -69,10 +69,7 @@ def format_timestamp(
 
 
 def get_start(segments: List[dict]) -> Optional[float]:
-    return next(
-        (w["start"] for s in segments for w in s["words"]),
-        segments[0]["start"] if segments else None,
-    )
+    pass
 
 
 def get_end(segments: List[dict]) -> Optional[float]:
@@ -112,8 +109,7 @@ class WriteTXT(ResultWriter):
     def write_result(
         self, result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
     ):
-        for segment in result["segments"]:
-            print(segment["text"].strip(), file=file, flush=True)
+        pass
 
 
 class SubtitlesWriter(ResultWriter):
@@ -130,102 +126,7 @@ class SubtitlesWriter(ResultWriter):
         highlight_words: bool = False,
         max_words_per_line: Optional[int] = None,
     ):
-        options = options or {}
-        max_line_width = max_line_width or options.get("max_line_width")
-        max_line_count = max_line_count or options.get("max_line_count")
-        highlight_words = highlight_words or options.get("highlight_words", False)
-        max_words_per_line = max_words_per_line or options.get("max_words_per_line")
-        preserve_segments = max_line_count is None or max_line_width is None
-        max_line_width = max_line_width or 1000
-        max_words_per_line = max_words_per_line or 1000
-
-        def iterate_subtitles():
-            line_len = 0
-            line_count = 1
-            # the next subtitle to yield (a list of word timings with whitespace)
-            subtitle: List[dict] = []
-            last: float = get_start(result["segments"]) or 0.0
-            for segment in result["segments"]:
-                chunk_index = 0
-                words_count = max_words_per_line
-                while chunk_index < len(segment["words"]):
-                    remaining_words = len(segment["words"]) - chunk_index
-                    if max_words_per_line > len(segment["words"]) - chunk_index:
-                        words_count = remaining_words
-                    for i, original_timing in enumerate(
-                        segment["words"][chunk_index : chunk_index + words_count]
-                    ):
-                        timing = original_timing.copy()
-                        long_pause = (
-                            not preserve_segments and timing["start"] - last > 3.0
-                        )
-                        has_room = line_len + len(timing["word"]) <= max_line_width
-                        seg_break = i == 0 and len(subtitle) > 0 and preserve_segments
-                        if (
-                            line_len > 0
-                            and has_room
-                            and not long_pause
-                            and not seg_break
-                        ):
-                            # line continuation
-                            line_len += len(timing["word"])
-                        else:
-                            # new line
-                            timing["word"] = timing["word"].strip()
-                            if (
-                                len(subtitle) > 0
-                                and max_line_count is not None
-                                and (long_pause or line_count >= max_line_count)
-                                or seg_break
-                            ):
-                                # subtitle break
-                                yield subtitle
-                                subtitle = []
-                                line_count = 1
-                            elif line_len > 0:
-                                # line break
-                                line_count += 1
-                                timing["word"] = "\n" + timing["word"]
-                            line_len = len(timing["word"].strip())
-                        subtitle.append(timing)
-                        last = timing["start"]
-                    chunk_index += max_words_per_line
-            if len(subtitle) > 0:
-                yield subtitle
-
-        if len(result["segments"]) > 0 and "words" in result["segments"][0]:
-            for subtitle in iterate_subtitles():
-                subtitle_start = self.format_timestamp(subtitle[0]["start"])
-                subtitle_end = self.format_timestamp(subtitle[-1]["end"])
-                subtitle_text = "".join([word["word"] for word in subtitle])
-                if highlight_words:
-                    last = subtitle_start
-                    all_words = [timing["word"] for timing in subtitle]
-                    for i, this_word in enumerate(subtitle):
-                        start = self.format_timestamp(this_word["start"])
-                        end = self.format_timestamp(this_word["end"])
-                        if last != start:
-                            yield last, start, subtitle_text
-
-                        yield start, end, "".join(
-                            [
-                                (
-                                    re.sub(r"^(\s*)(.*)$", r"\1<u>\2</u>", word)
-                                    if j == i
-                                    else word
-                                )
-                                for j, word in enumerate(all_words)
-                            ]
-                        )
-                        last = end
-                else:
-                    yield subtitle_start, subtitle_end, subtitle_text
-        else:
-            for segment in result["segments"]:
-                segment_start = self.format_timestamp(segment["start"])
-                segment_end = self.format_timestamp(segment["end"])
-                segment_text = segment["text"].strip().replace("-->", "->")
-                yield segment_start, segment_end, segment_text
+        pass
 
     def format_timestamp(self, seconds: float):
         return format_timestamp(
@@ -243,9 +144,7 @@ class WriteVTT(SubtitlesWriter):
     def write_result(
         self, result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
     ):
-        print("WEBVTT\n", file=file)
-        for start, end, text in self.iterate_result(result, options, **kwargs):
-            print(f"{start} --> {end}\n{text}\n", file=file, flush=True)
+        pass
 
 
 class WriteSRT(SubtitlesWriter):
@@ -256,10 +155,7 @@ class WriteSRT(SubtitlesWriter):
     def write_result(
         self, result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
     ):
-        for i, (start, end, text) in enumerate(
-            self.iterate_result(result, options, **kwargs), start=1
-        ):
-            print(f"{i}\n{start} --> {end}\n{text}\n", file=file, flush=True)
+        pass
 
 
 class WriteTSV(ResultWriter):
@@ -277,11 +173,7 @@ class WriteTSV(ResultWriter):
     def write_result(
         self, result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
     ):
-        print("start", "end", "text", sep="\t", file=file)
-        for segment in result["segments"]:
-            print(round(1000 * segment["start"]), file=file, end="\t")
-            print(round(1000 * segment["end"]), file=file, end="\t")
-            print(segment["text"].strip().replace("\t", " "), file=file, flush=True)
+        pass
 
 
 class WriteJSON(ResultWriter):
@@ -290,7 +182,7 @@ class WriteJSON(ResultWriter):
     def write_result(
         self, result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
     ):
-        json.dump(result, file)
+        pass
 
 
 def get_writer(
@@ -310,8 +202,7 @@ def get_writer(
         def write_all(
             result: dict, file: TextIO, options: Optional[dict] = None, **kwargs
         ):
-            for writer in all_writers:
-                writer(result, file, options, **kwargs)
+            pass
 
         return write_all
 

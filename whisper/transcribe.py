@@ -518,11 +518,7 @@ def cli():
     from . import available_models
 
     def valid_model_name(name):
-        if name in available_models() or os.path.exists(name):
-            return name
-        raise ValueError(
-            f"model should be one of {available_models()} or path to a model checkpoint"
-        )
+        pass
 
     # fmt: off
     parser = argparse.ArgumentParser(formatter_class=argparse.ArgumentDefaultsHelpFormatter)
